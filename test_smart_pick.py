@@ -170,6 +170,10 @@ class Run(unittest.TestCase):
         self.assertEqual(sent, ["1"], "a small lead of Claude's does not beat a far stronger forecast")
         sent, *_ = self.go(1, [clip(1, 5, views=3e4), clip(2, 6, views=2.8e4), clip(3, 7, views=1e3)], [], [self.say(2, (1, False, True, 40), (2, False, True, 90), (3, False, True, 41))], [lambda: {"what_happens": "", "is_promo": False, "reason": ""}])
         self.assertEqual(sent, ["2"], "with equal forecasts Claude decides")
+        # real case of the 24 Dec trial: forecasts 39K / 31K, scores 46 / 58
+        g = [dict(clip(i, 90), expected=e, uploads=[], file=Path("x")) for i, e in ((1, 39352), (2, 31142))]
+        with mock.patch.object(sp, "_pictures", lambda *a: []), mock.patch("src.claude_call.structured", side_effect=lambda *a, **k: self.say(2, (1, False, True, 46), (2, False, True, 58))()):
+            self.assertEqual([c["id"] for c in sp.ask(CH, 2, g, [], {})], ["2", "1"])
 
     def test_no_claude_no_upload(self):
         def down():

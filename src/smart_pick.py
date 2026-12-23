@@ -41,10 +41,10 @@ CHECK_MODEL = "claude-sonnet-5-5"     # second look at the winner
 DEFAULT_W = [2.453, 0.436, -0.566, 0.176, 0.212]
 REPLY = re.compile(r"\s*(replying to|#stitch|#onthisday)", re.I)
 MIN_SCORE = 35
-# Ranking = 40% Claude's score + 60% forecast. Backtest 24 Dec 2026 on 40 past uploads with known views: rank correlation
-# 0.74 together, 0.70 forecast alone, 0.68 Claude alone; the clip chosen from each group of 8 had 41K views in the
-# median, a random one 21K.
-CLAUDE_SHARE = 0.4
+# Ranking = 0.8 x log10(forecast) + 0.01 x Claude's score: 10 points count as much as a third more forecast views.
+# Weights from a backtest (24 Dec 2026) on 40 past uploads with known views: rank correlation 0.73 together, 0.70 each
+# alone; the clip chosen from each group of 8 had 41K views in the median, a random one 21K.
+W_FORECAST, W_SCORE = 0.8, 0.01
 BLOCKED = 6           # this many failed downloads in a row = TikTok blocks the machine, not a bad clip
 PAUSE = 1.0           # seconds between downloads
 
@@ -362,14 +362,6 @@ def _describe(n: int, c: dict, speech: Dict[str, str]) -> str:
     return s + f"\nsaid in the clip: {speech.get(c['id']) or '(nothing or unknown)'}"
 
 
-def _z(v: List[float]) -> List[float]:
-    if not v:
-        return []
-    m = sum(v) / len(v)
-    sd = math.sqrt(sum((x - m) ** 2 for x in v) / len(v)) or 1.0
-    return [(x - m) / sd for x in v]
-
-
 def ask(channel: dict, slot: int, group: List[dict], ups: List[dict], speech: Dict[str, str]) -> List[dict]:
     """One Claude call over all candidates. Returns them best first, promotions and unsuitable clips removed."""
     from . import claude_call
@@ -395,10 +387,8 @@ def ask(channel: dict, slot: int, group: List[dict], ups: List[dict], speech: Di
                     c["id"], r["viral_score"], " PROMO (" + r["promo_reason"][:70] + ")" if r["is_promo"] else "",
                     "" if r["ok_for_channel"] else " NOT OK", f"{c['expected']:,.0f}", (c.get("title") or "")[:50], r["why"][:140])
         if not r["is_promo"] and r["ok_for_channel"]:
+            c["rank"] = W_FORECAST * math.log10(max(c["expected"], 1)) + W_SCORE * r["viral_score"]
             good.append(c)
-    a, b = _z([c["verdict"]["viral_score"] for c in good]), _z([math.log10(c["expected"]) for c in good])
-    for c, x, y in zip(good, a, b):
-        c["rank"] = CLAUDE_SHARE * x + (1 - CLAUDE_SHARE) * y
     return sorted(good, key=lambda c: -c["rank"])
 
 
