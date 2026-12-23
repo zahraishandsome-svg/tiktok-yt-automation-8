@@ -44,3 +44,18 @@ typing-extensions==4.16.0
 typing-inspection==0.4.5
 uritemplate==4.2.0
 urllib3==2.8.1
+# speech to text (same versions as repo 14, working since 19 Dec 2026)
+av==18.1.1
+click==8.5.1
+ctranslate2==4.9.4
+faster-whisper==1.2.1
+filelock==4.7.0
+flatbuffers==26.12.11
+fsspec==2026.9.0
+hf-xet==1.8.2
+huggingface-hub==2.8.0
+numpy==2.4.6
+onnxruntime==1.32.0
+packaging==26.4
+tokenizers==0.23.3
+tqdm==4.70.2

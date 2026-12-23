@@ -149,6 +149,14 @@ def run_channel(channel: Dict[str, Any], slot: int, dry_run: bool = False) -> Di
         # Clean up any stale files from previous failed runs
         cleanup_stale_downloads(DOWNLOADS_DIR, max_age_days=7)
 
+        # Claude chooses between several clips, never an advert, and handles reposts itself
+        # (owner 2026-12-23, smart_pick: true in channels.yaml).
+        video = None
+        if channel.get("smart_pick"):
+            from . import smart_pick
+            smart_pick.run(channel, slot, run_id, dry_run, result)
+            return result
+
         # Pick a video and run it, with multi-candidate download fallback.
         # If the chosen video can't be DOWNLOADED (e.g. TikTok IP-blocks that
         # specific post), try the next eligible video so the slot still posts on

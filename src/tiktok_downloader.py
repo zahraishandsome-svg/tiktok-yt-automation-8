@@ -167,6 +167,9 @@ def get_profile_videos(tiktok_username: str,
             "timestamp": entry.get("timestamp"),        # Unix epoch
             "duration": entry.get("duration"),          # seconds
             "view_count": entry.get("view_count"),      # TikTok play count (popularity)
+            "like_count": entry.get("like_count"),
+            "comment_count": entry.get("comment_count"),
+            "repost_count": entry.get("repost_count"),  # shares
             "width": entry.get("width"),
             "height": entry.get("height"),
         })

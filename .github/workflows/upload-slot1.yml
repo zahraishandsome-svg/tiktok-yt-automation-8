@@ -126,6 +126,7 @@ jobs:
 
       - name: Run Slot 1
         env:
+          YT_API_KEY: ${{ secrets.YT_API_KEY }}      # smart_pick: what is on the channel and since when
           # Claude writes the title + description of long uploads (ai_longform_metadata)
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

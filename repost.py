@@ -313,6 +313,9 @@ def main() -> int:
     if not channel or not channel.get("enabled", True):
         log.info("%s not configured/enabled — nothing to do", a.channel)
         return 0
+    if channel.get("smart_pick"):
+        log.info("%s: src/smart_pick.py chooses the reposts, supervised by Claude - no blind repost here", a.channel)
+        return 0
     if not os.environ.get("YT_API_KEY") or not os.environ.get("YT_CHANNEL_ID"):
         log.warning("YT_API_KEY / YT_CHANNEL_ID missing — repost fallback disabled")
         return 0

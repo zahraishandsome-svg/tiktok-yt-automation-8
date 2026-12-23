@@ -29,6 +29,38 @@ channels:
     # among ALL videos on the YouTube channel (catches manual uploads). The channel
     # is small (~74 videos) so scanning all of them is cheap and complete.
     youtube_uploads_playlist: "UUvgOmL0dKeJPrhEDgeFhvRw"
+    # ---- Claude picks (owner 2026-12-23): slot 1 = the recent clip most likely to go viral, slot 2 = the strongest
+    # popular clip; a clip already on YouTube only again when its last upload is 15+ days old; never an advert.
+    # Code and reasons: src/smart_pick.py
+    smart_pick: true
+    youtube_channel_id: "UCvgOmL0dKeJPrhEDgeFhvRw"
+    latest_days: 30            # "latest" = clips made in the last 30 days
+    repost_min_days: 15        # owner rule
+    repost_factor: 0.2         # measured: a repost gets about a fifth of a new upload
+    repost_share: 0.03         # measured: and about 3% of the views its first upload had
+    smart_candidates: 8        # clips Claude compares per run
+    smart_max_seconds: 60      # over 60 s: 3K views on average here, and a song can block it worldwide
+    tiktok_expected_clips: 1500   # the full TikTok list; a much shorter answer is asked for again
+    ai_niche: >-
+      An Australian creator in the early 20s with blue hair, many facial piercings and long gel nails, two cats, a
+      boyfriend and a brother. Very short relatable jokes, POV and lip-sync clips with on-screen text about everyday
+      annoyances, piercings, long nails, blue hair, school, food and family. Audience: teens and young adults in the
+      US and Australia.
+    ai_skip_rules: >-
+      Christmas clips only until 26 December, New Year clips only from 27 December to 3 January, Halloween clips only
+      in October. No reply to a hater or argument that needs an earlier video. No clip about the creator's lash, brow
+      or nail business.
+    # any of these in the caption = promotion, the clip is never offered to Claude
+    promo_words: [swag boxers, swagboxers, swagboxers_aus, v energy, good dye young, factorie, peter alexander, k18,
+      universal store, supre, uggexpress, ugg, "@converse", "@vans", cotton on, cottonon, lorna jane, kazoo pet,
+      davroe, "@kmart", boofit_boutique, "l’oréal", loreal, hey bud, shark home, shein, sheinau, frank green,
+      ally fashion, frankly, ezi-lockodour, fit litter, "@colgate", james lane, cushionaire, beauty lounge, skuhna,
+      cosmetics, biodance, needoh, "@doritos", seapuri, culture kings, snackezy, "@pringles", beautynextaustralia,
+      dyson, jw pei, dapto nail tech, soula, fondant canvas, buzzball, blue beauty, _.blue.beauty._, shaes_beauty_bae,
+      breakout hack, discount, "% off", giveaway, use code, "code-", dm me, books are open, book your spot,
+      link in my bio, link in bio, link in the comments, gifted, "#ad", "#gifted", sponsored, sponsor, sponser,
+      paid partnership, big sale, sheinbigsale, free shipping, creator program, smallbusiness, my business,
+      now has, on sale]
     slot_publish_times_utc:
       1: "22:00"   # PUBLIC at 6 PM ET (US)
       2: "00:00"   # PUBLIC at 8 PM ET (US)
