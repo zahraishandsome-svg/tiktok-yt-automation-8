@@ -137,7 +137,7 @@ def run_channel(channel: Dict[str, Any], slot: int, dry_run: bool = False) -> Di
 
     try:
         # Guard: don't double-run a slot that already succeeded today
-        if db.slot_already_ran(channel_id, slot):
+        if not dry_run and db.slot_already_ran(channel_id, slot):      # a dry run uploads nothing, it may always run
             logger.info("[%s] Slot %d already ran successfully today — skipping", channel_id, slot)
             db.finish_run(run_id, "skipped")
             result["status"] = "skipped"
