@@ -309,7 +309,8 @@ viral_score 0-100: how likely this clip is to go viral as a Short with strangers
 counts: understood within the first second, a feeling almost everybody knows or a real surprise, a clear payoff, short
 (this channel's winners are nearly all under 12 seconds), makes people comment, share or rewatch. The forecast is a
 statistical estimate from this channel's own history: use it as a strong hint, and move away from it when the frames
-clearly say otherwise. Use the whole scale and do not give two clips the same score.
+clearly say otherwise. The forecast cannot know that a moment has passed: a joke about an episode, trend, news or event of
+months ago scores 30 or less, however many views it had then. Use the whole scale and do not give two clips the same score.
 why: one short sentence.
 best: the number n of the clip to upload now. Never a promotion, never a clip with ok_for_channel false.
 
