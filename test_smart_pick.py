@@ -88,7 +88,8 @@ class Rules(unittest.TestCase):
             clips.append(clip(i, 60, views=v, secs=random.randint(4, 58), shares=int(v * random.uniform(.0005, .01))))
         hist = {c["id"]: [up("y" + c["id"], 20, views=int(10 ** (1 + 0.6 * sp.features(c)[1] - 0.5 * sp.features(c)[2])))] for c in clips}
         w = sp.fit(clips, hist)
-        self.assertAlmostEqual(w[1], 0.6, delta=0.06)
+        self.assertAlmostEqual(w[1], 0.6, delta=0.12)
+        self.assertGreater(w[1], sp.DEFAULT_W[1], "it learns")
         self.assertGreater(sp.forecast(w, clip(1, 60, views=1e6, secs=5)), sp.forecast(w, clip(1, 60, views=1e4, secs=50)))
         self.assertEqual(sp.fit(clips[:10], hist), sp.DEFAULT_W)
 

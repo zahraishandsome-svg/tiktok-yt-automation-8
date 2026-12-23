@@ -39,6 +39,7 @@ CHECK_MODEL = "claude-sonnet-5-5"     # second look at the winner
 # log10(views) = w0 + w1*log10(TikTok views) + w2*log10(seconds) + w3*log10(shares per 1000 views) + w4*(reply/stitch)
 # fitted 23 Dec 2026 on 166 uploads (cross-validated rank correlation 0.73); refitted on every run from live numbers
 DEFAULT_W = [2.453, 0.436, -0.566, 0.176, 0.212]
+PULL = 15.0           # strength of the pull towards DEFAULT_W, in uploads
 REPLY = re.compile(r"\s*(replying to|#stitch|#onthisday)", re.I)
 MIN_SCORE = 35
 # Ranking = 0.8 x log10(forecast) + 0.01 x Claude's score: 10 points count as much as a third more forecast views.
@@ -182,7 +183,8 @@ def _solve(a: List[List[float]], b: List[float]) -> List[float]:
 
 
 def fit(clips: List[dict], hist: Dict[str, List[dict]]) -> List[float]:
-    """Ridge regression on the first upload of every clip that is at least 4 days old."""
+    """Regression on the first upload of every clip that is at least 4 days old, pulled towards the known-good weights:
+    TikTok's list is not the same length every time, and the forecast must not jump with it."""
     X, y = [], []
     for c in clips:
         first = min(hist.get(c["id"], []), key=lambda u: u["at"], default=None)
@@ -192,8 +194,10 @@ def fit(clips: List[dict], hist: Dict[str, List[dict]]) -> List[float]:
     if len(y) < 60:
         return DEFAULT_W
     k = len(X[0])
-    a = [[sum(r[i] * r[j] for r in X) + (0.5 if i == j else 0) for j in range(k)] for i in range(k)]
-    return _solve(a, [sum(r[i] * v for r, v in zip(X, y)) for i in range(k)])
+    pull = [0.01] + [PULL] * (k - 1)                            # the general level (w0) is learned freely
+    a = [[sum(r[i] * r[j] for r in X) + (pull[i] if i == j else 0) for j in range(k)] for i in range(k)]
+    logger.info("forecast fitted on %d uploads", len(y))
+    return _solve(a, [sum(r[i] * v for r, v in zip(X, y)) + pull[i] * DEFAULT_W[i] for i in range(k)])
 
 
 def forecast(w: List[float], c: dict) -> float:
