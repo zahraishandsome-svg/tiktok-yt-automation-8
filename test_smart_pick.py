@@ -129,7 +129,7 @@ class History(unittest.TestCase):
 
 class Run(unittest.TestCase):
     """The whole run with TikTok, YouTube and Claude replaced."""
-    def go(self, slot, clips, ups, answers, looks, dry=False, bad=()):
+    def go(self, slot, clips, ups, answers, looks, dry=False, bad=(), photos=()):
         from src import channel_runner as cr, tiktok_downloader as td
         self.tmp = tempfile.TemporaryDirectory()
         path = Path(self.tmp.name) / "t.db"
@@ -138,6 +138,7 @@ class Run(unittest.TestCase):
                 mock.patch.object(sp, "channel_uploads", lambda uc: ups), mock.patch.object(sp, "_speech", lambda f: {}), \
                 mock.patch.object(sp, "_pictures", lambda *a: []), mock.patch.object(td, "download_video", lambda u, i, d: None if i in bad else Path(self.tmp.name) / f"{i}.mp4"), \
                 mock.patch.object(sp, "PAUSE", 0), \
+                mock.patch.object(td, "PHOTO_POSTS", set(photos)), \
                 mock.patch.object(cr, "_upload_video", lambda ch, v, f, s, sl, dr: sent.append(v["id"]) or "NEWID"), \
                 mock.patch("src.claude_call.structured", side_effect=lambda system, content, schema, **k: (answers if schema is sp.SCHEMA else looks).pop(0)()):
             db.init_db()
@@ -190,6 +191,28 @@ class Run(unittest.TestCase):
         sent, *_ = self.go(2, c, [], [self.say(1, (1, False, True, 70), (2, False, True, 60))], clean, bad={"1"} | {str(i) for i in range(4, 12)})
         self.assertEqual((sent, self.states["1"]), (["2"], "pending_retry"), "one photo post is noted, the block is not")
         self.assertNotIn("5", self.states)
+
+    def test_photo_posts_are_no_block(self):
+        """28 Dec 2026: the six best new clips were slideshows listed under /video/; two runs gave up and the day had one Short."""
+        c = [clip(i, 5, views=1e6 - i * 1e4) for i in range(1, 12)]; six = {str(i) for i in range(1, 8)}
+        clean = [lambda: {"what_happens": "", "is_promo": False, "reason": ""}]
+        sent, res, *_ = self.go(1, c, [], [self.say(1, (1, False, True, 70), (2, False, True, 60))], clean, bad=six, photos=six)
+        self.assertEqual((sent, res["status"]), (["8"], "success"))
+        self.assertEqual({self.states[i] for i in six}, {"skipped"}, "a photo post never comes back")
+        self.assertFalse(six & set(ids(1, c, states=self.states)), "nor is it a candidate again")
+        sent, *_ = self.go(1, c, [], [self.say(1, (1, False, True, 70), (2, False, True, 60))], [lambda: {"what_happens": "", "is_promo": False, "reason": ""}], dry=True, bad=six, photos=six)
+        self.assertEqual((sent, self.states), (["8"], {}), "a dry run notes nothing")
+
+    def test_only_sound_means_photo_post(self):
+        from src import tiktok_downloader as td
+        def info(formats):
+            y = mock.MagicMock(); y.return_value.__enter__.return_value.extract_info.return_value = {"formats": formats}
+            return mock.patch.object(td.yt_dlp, "YoutubeDL", y)
+        for formats, want in (([{"format_id": "audio", "vcodec": "none"}], True), ([], False), ([{"vcodec": "h264"}, {"vcodec": "none"}], False), ([{"format_id": "x"}], False)):
+            with info(formats):
+                self.assertIs(td._is_photo_post("u", {"format": "x"}), want, formats)
+        with mock.patch.object(td.yt_dlp, "YoutubeDL", side_effect=RuntimeError("refused")):
+            self.assertFalse(td._is_photo_post("u", {}), "a refusal is no photo post")
 
     def test_dry_run_leaves_no_trace(self):
         ok = [lambda: {"what_happens": "", "is_promo": False, "reason": ""}]

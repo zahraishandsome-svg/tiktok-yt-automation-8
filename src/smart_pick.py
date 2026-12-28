@@ -453,7 +453,7 @@ def _record(con, channel_id: str, slot: int, c: dict, yt_id: str) -> None:
 
 def run(channel: Dict[str, Any], slot: int, run_id: int, dry_run: bool, result: Dict[str, Any]) -> None:
     from . import channel_runner as cr
-    from .tiktok_downloader import cleanup_download, download_video, is_short_video
+    from .tiktok_downloader import PHOTO_POSTS, cleanup_download, download_video, is_short_video
     channel_id = channel["id"]
     con = _con()
     group: List[dict] = []
@@ -479,7 +479,7 @@ def run(channel: Dict[str, Any], slot: int, run_id: int, dry_run: bool, result: 
         want, chosen, speech = int(channel.get("smart_candidates", 8)), None, {}
         backup: List[dict] = []
         for _ in range(3):                                      # up to three groups of candidates
-            batch, missed, in_a_row = [], [], 0
+            batch, missed, in_a_row, photos = [], [], 0, 0
             while pool and len(batch) < want and in_a_row < BLOCKED:
                 c = pool.pop(0)
                 f = download_video(c["url"], c["id"], cr.DOWNLOADS_DIR / channel_id)
@@ -487,15 +487,21 @@ def run(channel: Dict[str, Any], slot: int, run_id: int, dry_run: bool, result: 
                     c["file"], in_a_row = Path(f), 0
                     batch.append(c)
                     group.append(c)
+                elif c["id"] in PHOTO_POSTS:                    # TikTok did answer, there is just no video in it: never again
+                    in_a_row, photos = 0, photos + 1
+                    if not dry_run:
+                        db.mark_skipped(channel_id, c, "photo post, no video in it")
                 else:
                     missed.append(c)
                     in_a_row += 1
                 time.sleep(PAUSE)
+            if photos:
+                logger.info("[%s] %d photo posts passed over for good", channel_id, photos)
             blocked = in_a_row >= BLOCKED
             if blocked:
                 logger.warning("[%s] %d downloads failed in a row: TikTok blocks this machine", channel_id, in_a_row)
                 missed = missed[:-in_a_row]                     # those clips are fine, do not count it against them
-            if not dry_run:                                     # a photo post fails every time: three misses and it is dropped
+            if not dry_run:                                     # three misses on three days and a clip is dropped
                 for c in missed:
                     db.record_video_seen(channel_id, c)
                     db.mark_retry(channel_id, c["id"], "Download failed after retries", date.today() + timedelta(days=1), 3)

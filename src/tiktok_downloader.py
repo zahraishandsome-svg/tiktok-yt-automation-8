@@ -230,6 +230,24 @@ def _redownload_with_audio(video_url: str, video_id: str, output_dir: Path,
     return None
 
 
+# Clips of this run that turned out to be photo posts. TikTok lists many slideshows under /video/, so the
+# profile list cannot tell them apart; they only have a sound track and never a video.
+PHOTO_POSTS: set = set()
+
+
+def _is_photo_post(video_url: str, ydl_opts: dict) -> bool:
+    """True when TikTok does answer for this post and offers nothing but sound: a slideshow, not a refusal."""
+    opts = {k: v for k, v in ydl_opts.items() if k not in ("format", "merge_output_format", "outtmpl")}
+    opts.update(quiet=True, no_warnings=True, skip_download=True)
+    try:
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(video_url, download=False, process=False) or {}
+    except Exception:
+        return False
+    formats = info.get("formats") or []
+    return bool(formats) and all((f.get("vcodec") or "") == "none" for f in formats)
+
+
 def download_video(video_url: str, video_id: str, output_dir: Path) -> Optional[Path]:
     """
     Download one TikTok video without watermark.
@@ -279,6 +297,10 @@ def download_video(video_url: str, video_id: str, output_dir: Path) -> Optional[
                                video_id, attempt, _DOWNLOAD_ATTEMPTS, wait)
                 time.sleep(wait)
                 continue
+            if "Requested format is not available" in str(exc) and _is_photo_post(video_url, ydl_opts):
+                logger.info("%s is a photo post: there is no video in it", video_id)
+                PHOTO_POSTS.add(video_id)
+                return None
             logger.error("Download failed for %s: %s", video_id, exc)
             return None
         except Exception as exc:
